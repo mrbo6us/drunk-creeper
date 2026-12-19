@@ -450,6 +450,16 @@
   #sb { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
   #sb button { position: absolute; z-index: 3; pointer-events: auto; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; touch-action: none; -webkit-tap-highlight-color: transparent; }
   #sb button:active { background: rgba(0,0,0,0.18); }
+  /* v0.22j: desktop-only key hint. Hidden everywhere unless the device has a fine pointer with hover (mouse/trackpad PC).
+     position: fixed, so it never takes layout space; phones / touch tablets keep the exact v0.22i layout. */
+  #kb-hint { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    #kb-hint { display: block; position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+      font: bold 11px 'Courier New', monospace; letter-spacing: 1px; color: #c8a878; opacity: 0.8; white-space: nowrap;
+      padding: 3px 10px; border: 1px solid rgba(200,120,40,0.45); border-radius: 4px; background: rgba(13,5,5,0.75); }
+    #kb-hint b { color: #ffc72c; font-weight: bold; }
+    #kb-hint.muted::after { content: ' · MUTED'; color: #ff6060; }
+  }
 </style>
 </head>
 <body>
@@ -467,7 +477,7 @@
   <div id="msg"><canvas class="nb" id="nb-msg" aria-hidden="true"></canvas><div id="msg-text" class="nb-sr"></div><button id="msg-btn" style="visibility:hidden">RETRY</button></div>
     <div id="start-overlay" aria-label="Start screen">
     <canvas class="nb" id="nb-start" aria-hidden="true"></canvas>
-    <div class="start-version nb-sr">v0.22i · Dec 11</div>
+    <div class="start-version nb-sr">v0.22j-rc · Dec 17</div>
     <div class="start-rules nb-sr">
       <div class="rule">Like Pac-Man, but you're a guy at the bar. Flirt with the girls. Grab the drinks. Avoid the bouncer.</div>
       <div class="rule">Flirt with all four before time’s up</div>
@@ -480,6 +490,7 @@
 
 <div id="sb"><canvas class="nb" id="nb-sb" aria-hidden="true"></canvas><button type="button" id="sb-top" aria-label="Top 10 scores"></button><div id="sb-hits"></div><div id="sb-sr" class="nb-sr" aria-live="polite"></div></div>
 </div>
+<div id="kb-hint" aria-hidden="true"><b>ARROWS</b> MOVE · <b>SPACE</b> FLIRT · <b>M</b> MUTE</div>
 <div id="controls">
   <div id="qte-hud">
     <div id="qte-ready">GET READY</div>
@@ -1047,6 +1058,26 @@ let fx = [];
 let audioCtx = null;
 let musicOn = false;
 let musicTimer = null;
+// v0.22j: M = mute toggle (PC). Audio nodes connect straight to audioCtx.destination in several places (music, delay, SFX, ambience);
+// route those through one gain so M silences everything at once. OfflineAudioContext renders (music baking) are untouched.
+let dcMuteGain = null, dcMuted = false;
+(function installMuteRoute() {
+  const orig = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (dst) {
+    try {
+      if (audioCtx && dst === audioCtx.destination && this !== dcMuteGain && this.context === audioCtx) {
+        if (!dcMuteGain) { dcMuteGain = audioCtx.createGain(); dcMuteGain.gain.value = dcMuted ? 0 : 1; orig.call(dcMuteGain, audioCtx.destination); }
+        return orig.call(this, dcMuteGain);
+      }
+    } catch (_) {}
+    return orig.apply(this, arguments);
+  };
+})();
+function dcToggleMute() {
+  dcMuted = !dcMuted;
+  if (dcMuteGain && audioCtx) { const g = dcMuteGain.gain; g.cancelScheduledValues(audioCtx.currentTime); g.setTargetAtTime(dcMuted ? 0 : 1, audioCtx.currentTime, 0.01); }
+  const h = document.getElementById('kb-hint'); if (h) h.classList.toggle('muted', dcMuted);
+}
 let musicStep = 0;
 let masterMusicGain = null;
 let barMusicGain = null; // v0.21g: per-bar voices → here → master (clean mute on switch)
@@ -5603,9 +5634,31 @@ function reset() {
   showStartScreen();
 }
 
+// v0.22j PC keyboard: Space = FLIRT in play (same gate as the FLIRT tap); Space/Enter = primary action on the end screens.
+function kbFlirt() { // exactly what a FLIRT button tap does
+  ensureAudio();
+  if (!running || !flirtCanTarget(flirtTarget)) return;
+  startQte(flirtTarget);
+}
+function kbEndPrimary() { // end overlay: skip the tick-up first (like a tap), then press NEXT BAR / RETRY once it shows
+  if (!sbEndReady()) { nbEndSkip(); return; }
+  if (sbMode === 'board') { sbMode = ''; return; } // looking at the TOP 10 board: go back to the result first
+  const mb = document.getElementById('msg-btn');
+  if (mb && !mb.disabled && typeof mb.onclick === 'function') mb.onclick();
+}
 window.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.code === 'Space') e.preventDefault(); // v0.22j: Space never scrolls / clicks a focused button
+  if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'm' || e.key === 'M') && !(typeof kbIniActive === 'function' && kbIniActive())) { dcToggleMute(); return; }
+  if (!onStartScreen && (e.key === ' ' || e.code === 'Space' || e.key === 'Enter')) {
+    if (kbIniActive()) return; // initials screen handles Space/Enter itself (confirm)
+    if (e.repeat) return;
+    if (sbScreen() === 'end') { e.preventDefault(); kbEndPrimary(); return; }
+    if (e.key !== 'Enter' && running) { kbFlirt(); return; }
+  }
   if (onStartScreen && (e.key === 'Enter' || e.key === ' ' || e.code === 'Space')) {
+    if (e.repeat) { e.preventDefault(); return; }
     e.preventDefault();
+    if (sbMode === 'board') { sbMode = ''; return; } // close TOP 10 before advancing START
     startTap(); // v0.21c two-step start
     return;
   }
@@ -5933,6 +5986,13 @@ requestAnimationFrame(loop);
 // v0.22g local TOP 10: run score = HUD score summed from START on the title to the first loss; RETRY / title START begins a new run score
 const SB_KEY = 'dc_top10_v1', SB_INI_KEY = 'dc_top10_ini_v1', SB_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 let sbRun = 0, sbLevel = 1, sbBarDone = false, sbRunDone = false, sbList = null, sbIniMem = null;
+// v0.22j global TOP 10 (remote scoreboard). Empty = local only (exactly v0.22i behaviour). Plug in the published
+// leaderboard origin, e.g. 'https://<app>.grok.me' (no trailing slash needed).
+const REMOTE_SB_URL = 'https://drunk-creeper.apps.grok.bot';
+const SB_REMOTE_TIMEOUT_MS = 2500;
+let sbRemote = null;        // last good global list ({i,s,l}); null = show the local board
+let sbRemoteHi = null;      // this run's entry as stored globally (for the highlight)
+let sbNote = '', sbNoteT = 0, sbSeq = 0, sbView = '';
 let sbMode = '', sbHi = -1, sbPend = null, sbLet = [0, 0, 0], sbSel = 0, sbKey = '', sbHits = [];
 function sbLS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} }
 function sbLoad() {
@@ -5943,6 +6003,64 @@ function sbLoad() {
   })).sort((x, y) => y.s - x.s).slice(0, 10);
 }
 function sbSave() { sbLS(SB_KEY, JSON.stringify(sbList)); }
+// ---- v0.22j remote sync ----
+function sbBase() { return String(REMOTE_SB_URL || '').trim().replace(/\/+$/, ''); }
+function sbNorm(a) { // accepts [{initials,score,level}] or the local [{i,s,l}] shape
+  return (Array.isArray(a) ? a : []).filter(e => e && isFinite(e.score !== undefined ? e.score : e.s)).map(e => ({
+    i: (String(e.initials !== undefined ? e.initials : e.i || '').toUpperCase().replace(/[^A-Z]/g, '') + 'AAA').slice(0, 3),
+    s: Math.max(0, Math.round(e.score !== undefined ? e.score : e.s)), l: Math.max(1, (e.level !== undefined ? e.level : e.l) | 0)
+  })).sort((x, y) => y.s - x.s).slice(0, 10);
+}
+async function sbReq(method, body) { // resolves to parsed JSON, or null on no URL / offline / timeout / HTTP or parse error
+  const base = sbBase(); if (!base || typeof fetch !== 'function') return null;
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = setTimeout(() => { try { ac && ac.abort(); } catch (_) {} }, SB_REMOTE_TIMEOUT_MS);
+  try {
+    const opt = { method, cache: 'no-store', signal: ac ? ac.signal : undefined };
+    if (body) { opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
+    const r = await fetch(base + '/api/scores', opt);
+    let j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok) return j && typeof j === 'object' ? Object.assign({ _err: r.status }, j) : null;
+    return j;
+  } catch (_) { return null; } finally { clearTimeout(tm); }
+}
+function sbListOf(j) { if (!j || j._err) return null; if (Array.isArray(j)) return j; return Array.isArray(j.scores) ? j.scores : null; }
+setTimeout(sbFetchRemote, 0); // v0.22j: global board on boot (no-op while REMOTE_SB_URL is empty)
+async function sbFetchRemote() {
+  if (!sbBase()) return;
+  const seq = ++sbSeq, list = sbListOf(await sbReq('GET'));
+  if (seq !== sbSeq) return; // a newer request won
+  sbRemote = list ? sbNorm(list) : null; // error -> silently fall back to local
+  sbKey = '';
+}
+function sbShown() { return sbRemote || sbLoad(); }
+function sbQualifies(list, sc) { return sc > 0 && !(list.length >= 10 && sc <= list[9].s); }
+async function sbPostRemote(ini) {
+  if (!sbBase() || !sbPend) return 'off';
+  const pend = sbPend, seq = ++sbSeq;
+  const j = await sbReq('POST', { initials: ini, score: pend.s, level: pend.l });
+  if (j && (j.error === 'initials_not_allowed' || j.reason === 'initials_not_allowed' || j.code === 'initials_not_allowed')) return 'rejected';
+  const list = sbListOf(j);
+  if (!list) return 'fail';
+  if (seq === sbSeq) { sbRemote = sbNorm(list); sbRemoteHi = { i: ini, s: pend.s }; sbKey = ''; }
+  return 'ok';
+}
+function sbSetNote(t) { sbNote = t; sbNoteT = performance.now(); sbKey = ''; }
+async function sbSubmitIni() { // OK / Space / Enter on the initials screen
+  sbCommitIni();
+  if (!sbBase() || !sbPend) { sbMode = 'board'; sbFetchRemote(); return; }
+  const res = await sbPostRemote(sbIni());
+  if (sbMode !== 'ini') return;
+  if (res === 'rejected') { sbSel = 0; sbSetNote('INITIALS NOT ALLOWED - PICK OTHERS'); return; } // stay on the initials screen
+  sbNote = ''; sbMode = 'board';
+  if (res === 'fail') sbFetchRemote();
+}
+function sbSyncView() { // fetch on boot + whenever the end screen or the TOP 10 board opens
+  const scr = sbScreen(), v = scr + '|' + (sbMode === 'board' ? 'board' : '');
+  if (v === sbView) return;
+  const was = sbView; sbView = v;
+  if ((scr === 'end' && !was.startsWith('end')) || (sbMode === 'board' && !was.endsWith('|board'))) sbFetchRemote();
+}
 function sbIni() { return sbLet.map(n => SB_ABC[n]).join(''); }
 function sbNewRun() { sbRun = 0; sbLevel = 1; sbBarDone = sbRunDone = false; sbHi = -1; sbPend = null; } // v0.22i: a new run clears the old row highlight
 function sbOnEnd(win) {
@@ -5951,7 +6069,9 @@ function sbOnEnd(win) {
   if (win || sbRunDone) return;
   sbRunDone = true;
   const list = sbLoad(), sc = sbRun;
-  if (sc <= 0 || (list.length >= 10 && sc <= list[9].s)) { sbHi = -1; sbPend = null; return; } // v0.22i: a 0-point run never makes the board; a non-qualifying loss clears the old highlight
+  sbRemoteHi = null; sbNote = '';
+  if (sbRemote ? !(sbQualifies(sbRemote, sc) || sbQualifies(list, sc)) : (sc <= 0 || (list.length >= 10 && sc <= list[9].s))) { // v0.22j: with a global board, qualify if it makes either board
+    sbHi = -1; sbPend = null; return; } // v0.22i: a 0-point run never makes the board; a non-qualifying loss clears the old highlight
   let pos = list.findIndex(x => sc > x.s); if (pos < 0) pos = list.length;
   const v = sbIniMem || sbLS(SB_INI_KEY), ini = /^[A-Z]{3}$/.test(v || '') ? v : 'AAA';
   const e = { i: ini, s: sc, l: sbLevel };
@@ -5968,6 +6088,7 @@ function sbScreen() {
   const m = document.getElementById('msg');
   return m && m.style.display !== 'none' && nbEnd ? 'end' : '';
 }
+function kbIniActive() { return sbMode === 'ini' && sbScreen() === 'end' && sbEndReady(); } // v0.22j
 function sbEndReady() { const mb = document.getElementById('msg-btn'); return !!(mb && mb.style.visibility === 'visible'); }
 function sbBtn(o, id, x0, x1, y0, y1, label, sub) {
   nbR(o, x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5, '#000000');
@@ -5980,15 +6101,19 @@ function sbBtn(o, id, x0, x1, y0, y1, label, sub) {
   sbHits.push({ id, r: [x0 - 2, x1 + 2, y0 - 2, y1 + 2] });
 }
 function sbDrawBoard(o, top, bot) {
-  const list = sbLoad();
-  nbPanel(o, 22, 338, top, bot, 1, 'TOP 10');
+  const list = sbShown(); // v0.22j: global board when reachable, else local
+  nbPanel(o, 22, 338, top, bot, 1, sbRemote ? 'TOP 10 GLOBAL' : 'TOP 10');
+  const hl = sbRemote ? sbRemoteHi : null;
   const hy = top + 18;
   nbText(o, '#', 50, hy, 2, 1, NB.dim, 'c'); nbText(o, 'NAME', 84, hy, 2, 1, NB.dim);
   nbText(o, 'SCORE', 262, hy, 2, 1, NB.dim, 'r'); nbText(o, 'LEVEL', 322, hy, 2, 1, NB.dim, 'r');
   const ry = hy + 24, pitch = Math.min(34, Math.floor((bot - 10 - ry) / 10));
   if (!list.length) nbText(o, 'NO SCORES YET', 180, ry + 30, 2, 2, NB.cream, 'c');
+  if (hl) hl.used = false;
   list.forEach((e, n) => {
-    const y = ry + n * pitch + Math.floor((pitch - 21) / 2), hi = n === sbHi;
+    const y = ry + n * pitch + Math.floor((pitch - 21) / 2);
+    let hi = n === sbHi;
+    if (sbRemote) { hi = !!hl && !hl.used && e.i === hl.i && e.s === hl.s; if (hi) hl.used = true; }
     if (hi) { nbR(o, 30, y - 5, 301, 31, NB.goldd); nbR(o, 32, y - 3, 297, 27, '#3a1a08'); }
     nbText(o, String(n + 1), 50, y, 3, 2, hi ? NB.goldl : NB.gold, 'c');
     nbText(o, e.i, 84, y, 3, 3, hi ? NB.goldl : NB.cream);
@@ -5999,7 +6124,8 @@ function sbDrawBoard(o, top, bot) {
 function sbDrawIni(o, bot) {
   const y0 = 110, y1 = Math.min(bot, y0 + 176), fit = Math.min(1, (y1 - y0 - 72) / 108);
   nbPanel(o, 30, 330, y0, y1, 1, 'NEW TOP 10!');
-  nbText(o, 'SCORE ' + sbRun + '   LEVEL L' + sbLevel, 180, y0 + 12, 2, 1, NB.cyan, 'c');
+  if (sbNote) nbText(o, sbNote, 180, y0 + 12, 1, 1, '#ff6060', 'c'); // v0.22j
+  else nbText(o, 'SCORE ' + sbRun + '   LEVEL L' + sbLevel, 180, y0 + 12, 2, 1, NB.cyan, 'c');
   const bh = Math.round(28 * fit), lh = Math.round(40 * fit), uy = y0 + 30, ly = uy + bh + 4, dyy = ly + lh + 4, oy = dyy + bh + 8;
   for (let k = 0; k < 3; k++) {
     const a = 48 + k * 92, cx = a + 40;
@@ -6011,13 +6137,15 @@ function sbDrawIni(o, bot) {
   sbBtn(o, 'ok', 125, 235, oy, y1 - 8, 'OK');
 }
 function sbFrame() {
+  sbSyncView();
+  if (sbNote && performance.now() - sbNoteT > 4000) { sbNote = ''; sbKey = ''; }
   const scr = sbScreen(), layer = document.getElementById('sb');
   if (!scr) { layer.style.display = 'none'; sbKey = ''; sbMode = ''; return; }
   layer.style.display = '';
   const o = nbSurface('nb-sb'); if (!o) return;
   const L = scr === 'start' ? nbLayStart(o.lh) : nbLayEnd(o.lh), btnTop = L.btn[2], ready = scr === 'start' || sbEndReady();
   const ini = sbMode === 'ini' && scr === 'end' && ready, board = sbMode === 'board', top = ready && !board && !(sbMode === 'ini' && scr === 'end');
-  const key = [o.cv.width, o.cv.height, scr, sbMode, ini, top, sbHi, sbSel, sbLet.join(''), JSON.stringify(sbLoad())].join('|');
+  const key = [o.cv.width, o.cv.height, scr, sbMode, ini, top, sbHi, sbSel, sbLet.join(''), JSON.stringify(sbShown()), sbRemote ? 1 : 0, sbNote].join('|');
   if (key === sbKey) return; sbKey = key;
   o.x.clearRect(0, 0, o.cv.width, o.cv.height);
   sbHits = [];
@@ -6034,7 +6162,7 @@ function sbFrame() {
 function sbTap(id) {
   if (!id) return;
   if (id === 'top') sbMode = sbMode === 'board' ? '' : 'board';
-  else if (id === 'ok') { sbCommitIni(); sbMode = 'board'; }
+  else if (id === 'ok') { sbSubmitIni(); }
   else sbSpin(+id[1], id[0] === 'u' ? 1 : -1);
   sbKey = '';
 }
@@ -6050,7 +6178,20 @@ function sbTap(id) {
   };
   ['pointerdown', 'click'].forEach(ev => layer.addEventListener(ev, go, { passive: false }));
   ['touchstart', 'mousedown'].forEach(ev => layer.addEventListener(ev, e => { if (e.target.closest('button')) e.preventDefault(); }, { passive: false }));
-  window.addEventListener('keydown', e => { if (sbMode === 'ini' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { sbSpin(sbSel, e.key === 'ArrowUp' ? 1 : -1); e.preventDefault(); } }, true);
+  // v0.22j: full keyboard initials entry. Up/Down cycle the letter, Left/Right pick the slot, A-Z types the letter and moves on,
+  // Backspace steps back, Space/Enter confirm (same as OK). Works on the phone keyboard too; touch entry unchanged.
+  window.addEventListener('keydown', e => {
+    if (!kbIniActive() || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowUp' || k === 'ArrowDown') { sbSpin(sbSel, k === 'ArrowUp' ? 1 : -1); }
+    else if (k === 'ArrowLeft') { sbSel = (sbSel + 2) % 3; sbKey = ''; }
+    else if (k === 'ArrowRight') { sbSel = (sbSel + 1) % 3; sbKey = ''; }
+    else if (k === 'Backspace') { sbSel = Math.max(0, sbSel - 1); sbKey = ''; }
+    else if (k === ' ' || e.code === 'Space' || k === 'Enter') { if (e.repeat) { e.preventDefault(); return; } sbTap('ok'); }
+    else if (/^[a-zA-Z]$/.test(k)) { sbSel = sbSel; sbLet[sbSel] = SB_ABC.indexOf(k.toUpperCase()); sbCommitIni(); if (sbSel < 2) sbSel++; sbKey = ''; }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
 })();
 </script>
 </body>
