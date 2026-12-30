@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drunk Creeper</title>
+<meta name="description" content="Retro portrait bar-crawl arcade game. Flirt, dodge the bouncer, try not to get thrown out. Plays right in your phone browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mrbo6us.github.io/drunk-creeper/play/">
+<meta property="og:title" content="Drunk Creeper">
+<meta property="og:description" content="Retro portrait bar-crawl arcade game. Flirt, dodge the bouncer, try not to get thrown out. Plays right in your phone browser.">
+<meta property="og:image" content="https://mrbo6us.github.io/drunk-creeper/play/card.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Drunk Creeper">
+<meta name="twitter:description" content="Retro portrait bar-crawl arcade game. Flirt, dodge the bouncer, try not to get thrown out. Plays right in your phone browser.">
+<meta name="twitter:image" content="https://mrbo6us.github.io/drunk-creeper/play/card.jpg">
+<meta name="twitter:image:alt" content="Drunk Creeper — retro portrait bar-crawl arcade game">
+<style>
+body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; background:#0d0505; color:#f5e6c8; font-family:'Courier New',monospace; text-align:center; }
+img { width:min(92vw,600px); height:auto; }
+a { color:#0d0505; background:#f2c14e; padding:14px 28px; font-weight:bold; font-size:20px; text-decoration:none; border-radius:6px; }
+</style>
+</head>
+<body>
+<img src="card.jpg" width="1200" height="675" alt="Drunk Creeper">
+<a id="go" href="/drunk-creeper/">PLAY NOW</a>
+<script>
+// JS redirect only, so link-preview crawlers read this small page instead of the full game file.
+(function () {
+  var dest = '/drunk-creeper/' + location.search + location.hash;
+  document.getElementById('go').href = dest;
+  if (!/bot|crawler|spider|facebookexternalhit|embedly/i.test(navigator.userAgent)) location.replace(dest);
+})();
+</script>
+</body>
+</html>
