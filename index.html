@@ -460,6 +460,34 @@
     #kb-hint b { color: #ffc72c; font-weight: bold; }
     #kb-hint.muted::after { content: ' · MUTED'; color: #ff6060; }
   }
+
+  /* v0.22k NYE4: end-of-run FEEDBACK (permanent feature, outside the NYE blocks). Button is painted on #nb-sb; #fb-open is its transparent hit target. */
+  #sb button#fb-open { z-index: 4; }
+  #fb-modal { position: absolute; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 12px;
+    background: rgba(4,1,4,0.74); pointer-events: auto; touch-action: none; }
+  #fb-modal.open { display: flex; }
+  #fb-card { position: relative; width: min(340px, 100%); max-height: 100%; overflow: auto; padding: 16px 14px 14px; color: #fff8e8;
+    background: #0a0408; border: 3px solid #ffc72c; border-radius: 4px;
+    box-shadow: 0 0 0 3px #000, 0 0 0 5px #c87010, 0 8px 0 5px rgba(0,0,0,0.6); font-family: 'Courier New', monospace; text-align: center; }
+  #fb-title { font-weight: bold; font-size: 22px; letter-spacing: 3px; color: #ffc72c; text-shadow: 2px 2px 0 #4a0a10; margin-bottom: 12px; }
+  #fb-modal textarea, #fb-modal input[type="text"] { display: block; width: 100%; font: 16px/1.35 'Courier New', monospace; color: #fff8e8;
+    background: #160a10; border: 2px solid #c87010; border-radius: 3px; padding: 8px; outline: none; caret-color: #ffc72c;
+    -webkit-user-select: text; user-select: text; touch-action: auto; }
+  #fb-modal textarea { height: 128px; resize: none; margin-bottom: 8px; }
+  #fb-modal input[type="text"] { height: 40px; margin-bottom: 8px; }
+  #fb-modal textarea:focus, #fb-modal input[type="text"]:focus { border-color: #fff0a0; box-shadow: 0 0 0 1px #fff0a0; }
+  #fb-modal textarea::placeholder, #fb-modal input::placeholder { color: #a89078; opacity: 1; }
+  #fb-status { min-height: 18px; font-weight: bold; font-size: 14px; letter-spacing: 1px; color: #ffc72c; margin-bottom: 8px; }
+  #fb-status.err { color: #ff7070; }
+  #fb-status.ok { color: #7dff7d; font-size: 18px; }
+  #fb-actions { display: flex; gap: 10px; }
+  #fb-modal .fb-btn { flex: 1 1 0; height: 48px; font: bold 18px 'Courier New', monospace; letter-spacing: 2px; color: #2a0c04; cursor: pointer;
+    background: linear-gradient(#fff0a0, #ffc72c 55%, #e0a020); border: 2px solid #000; border-radius: 3px; box-shadow: 0 4px 0 #a02818, 0 0 0 1px #c87010; touch-action: manipulation; }
+  #fb-modal .fb-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a02818, 0 0 0 1px #c87010; }
+  #fb-modal .fb-btn.alt { color: #fff0a0; background: linear-gradient(#3a1a28, #22101a); box-shadow: 0 4px 0 #000, 0 0 0 1px #c87010; }
+  #fb-modal .fb-btn:disabled { opacity: 0.6; cursor: default; }
+  #fb-modal.sent #fb-card { cursor: pointer; }
+  @media (max-height: 560px) { #fb-modal textarea { height: 84px; } #fb-title { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
@@ -477,9 +505,9 @@
   <div id="msg"><canvas class="nb" id="nb-msg" aria-hidden="true"></canvas><div id="msg-text" class="nb-sr"></div><button id="msg-btn" style="visibility:hidden">RETRY</button></div>
     <div id="start-overlay" aria-label="Start screen">
     <canvas class="nb" id="nb-start" aria-hidden="true"></canvas>
-    <div class="start-version nb-sr">v0.22j-rc · Dec 17</div>
+    <div class="start-version nb-sr">v0.22k-rc NYE5 · Dec 29</div>
     <div class="start-rules nb-sr">
-      <div class="rule">Like Pac-Man, but you're a guy at the bar. Flirt with the girls. Grab the drinks. Avoid the bouncer.</div>
+      <div class="rule">You're a guy at the bar. Flirt with the girls. Grab the drinks. Avoid the bouncer.</div>
       <div class="rule">Flirt with all four before time’s up</div>
       <div class="rule">Drinks raise buzz (and attention)</div>
       <div class="rule">FLIRT when close — then hit the arrows</div>
@@ -488,7 +516,16 @@
     <button type="button" id="start-btn">START</button>
   </div>
 
-<div id="sb"><canvas class="nb" id="nb-sb" aria-hidden="true"></canvas><button type="button" id="sb-top" aria-label="Top 10 scores"></button><div id="sb-hits"></div><div id="sb-sr" class="nb-sr" aria-live="polite"></div></div>
+<div id="sb"><canvas class="nb" id="nb-sb" aria-hidden="true"></canvas><button type="button" id="fb-open" aria-label="Feedback" style="display:none">FEEDBACK</button><button type="button" id="sb-top" aria-label="Top 10 scores"></button><div id="sb-hits"></div><div id="sb-sr" class="nb-sr" aria-live="polite"></div></div>
+<div id="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fb-title" aria-hidden="true">
+  <div id="fb-card">
+    <div id="fb-title">SEND FEEDBACK</div>
+    <textarea id="fb-text" maxlength="1000" rows="5" placeholder="Bugs, ideas, what felt good or janky..." aria-label="Feedback"></textarea>
+    <input type="text" id="fb-contact" maxlength="100" placeholder="Name or @handle (optional)" aria-label="Name or @handle (optional)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="fb-status" aria-live="polite"></div>
+    <div id="fb-actions"><button type="button" class="fb-btn" id="fb-send">SEND</button><button type="button" class="fb-btn alt" id="fb-cancel">CANCEL</button></div>
+  </div>
+</div>
 </div>
 <div id="kb-hint" aria-hidden="true"><b>ARROWS</b> MOVE · <b>SPACE</b> FLIRT · <b>M</b> MUTE</div>
 <div id="controls">
@@ -511,6 +548,12 @@
 </div>
 </div>
 <script>
+/* === NYE 2027 START === */
+// Light New Year's edition, Dec 31 2026 - Jan 14 2027 (player's local date). Test override: ?nye=1 forces on, ?nye=0 forces off.
+// To remove the edition: delete every block marked NYE 2027 START/END and every line ending in "// NYE".
+var NYE_Q = null; try { NYE_Q = new URLSearchParams(location.search).get('nye'); } catch (e) {}
+const NYE_ON = (NYE_Q === '1') ? true : (NYE_Q === '0') ? false : (() => { const d = new Date(); return d >= new Date(2026, 11, 31) && d < new Date(2027, 0, 15); })();
+/* === NYE 2027 END === */
 // v0.18 · Oct 30 changelog
 //  1 difficulty ramp: bouncer +15% base speed and QTEs +1 arrow per bar cleared (caps: ramp 4, +2 arrows)
 //  2 Tiki Bar = level 2 (MAZE_TIKI, BOUNCER_CIRCUIT_TIKI, REQ-004 finals-v1 art, alt floor, tiki QTE backdrop)
@@ -621,7 +664,7 @@ const ROWS = 16;
 //    Win rule unchanged (all four + 75% of the bar's drink count: 11 at the dive, 10 at the tiki); HUD shows got/needed.
 //  3 end of bar: the victory / fail image shows alone 2.5 s (VICTORY + bar name drawn in style B now that the v3 plates have no
 //    baked text), then a neon gold panel slides up and ticks up girls caught, drinks, time left and the run total (tick click;
-//    a tap skips the count). It stays until NEXT BAR (win) or RETRY (loss: same bar straight away). Run total resets on START.
+//    a tap skips the count). It stays until NEXT BAR (win) or RETRY (loss: fresh run from Level 1, v0.22k). Run total resets on START.
 //    Caught girls are fully faded when the round ends (no frozen mid-fade girl under the end card).
 //  4 start screen: style B title band (DRUNK / CREEPER), HOW TO PLAY panel led by bo6us's pitch line, START painted B.
 //  5 art: ART start-plate-v2, dive-win-soft-v3, dive-win-spicy-v3, tiki-win-plate-v3 (tiki wins now get their own plate).
@@ -5388,6 +5431,7 @@ function draw() {
     if (LAST_CALL_STYLE === 'bubble') { if (running && lastCall.popT < LAST_CALL_BUBBLE_SEC && !(lcBubShown = drawLastCallBubble()) && lastCall.popT < LAST_CALL_POPUP_SEC) drawLastCallPopup(); } // popup only if the bubble cannot draw
     else if (lastCall.popT < LAST_CALL_POPUP_SEC) drawLastCallPopup();
   }
+  if (NYE_ON) nyeLastCall(); // NYE
   if (!lcBubShown) lcBubHide(); // bubble overlay off whenever the bubble is not drawn this frame
 }
 
@@ -5519,7 +5563,7 @@ function end(win, reason) {
     const nb = BARS[(level + 1) % BARS.length];
     body += '<br>Next: ' + (level + 1 >= BARS.length ? nb.name + ' again, tougher' : nb.name);
     mb.innerHTML = 'NEXT BAR →<span class="sub">Keep partying</span>'; mb.classList.add('next'); mb.onclick = nextBar;
-  } else { mb.innerHTML = 'RETRY<span class="sub">Same bar</span>'; mb.classList.add('next'); mb.onclick = retryBar; } // v0.21: retry this bar straight away
+  } else { mb.innerHTML = 'RETRY<span class="sub">New run</span>'; mb.classList.add('next'); mb.onclick = retryBar; } // v0.22k: retry starts a fresh run at Level 1
   document.getElementById('msg-text').innerHTML = body;
   // v0.21 Cut B: totals panel (image alone, then the panel; run total counts winning tries only)
   const bar = curBar(), run0 = Object.assign({}, run);
@@ -5529,6 +5573,8 @@ function end(win, reason) {
     barName: bar.name, header: win ? bar.name + ' CLEARED!' : reason === 'thrown' ? 'THROWN OUT!' : "TIME'S UP!",
     next: win ? 'NEXT: ' + nb.name + (level + 1 >= BARS.length ? ' (TOUGHER)' : '') : 'NEED ALL 4 + ' + drinkNeed() + ' DRINKS' });
   msg.style.display = 'flex';
+  if (NYE_ON && win) nyeConfettiStart(); // NYE
+  if (NYE_ON) nyeNewYearOnEnd(win, reason); // NYE
   const hud = document.getElementById('hud');
   if (hud) hud.style.display = 'none';
   const controls = document.getElementById('controls');
@@ -5599,7 +5645,9 @@ function beginFromStart() {
   lcBubSoon(); // pre-build the Last Call bubbles for this round's canvas size (idle time, long before Last Call)
 }
 
-function retryBar() { // v0.21: loss -> RETRY replays the same bar straight away (run total kept)
+function retryBar() { // v0.22k: loss -> RETRY starts a fresh run at Level 1 (classic arcade), like title START
+  level = 0; // v0.22k: back to the first bar (title START always begins at level 0)
+  run = { bars: 0, girls: 0, drinks: 0 }; // v0.22k: run total reset, same as requestStart()
   reset();
   sbNewRun(); // v0.22g: the loss ended the run for the top 10
   beginFromStart();
@@ -5610,6 +5658,9 @@ function nextBar() { // v0.18: victory -> next bar straight into play (no start 
   beginFromStart();
 }
 function reset() {
+  if (typeof fbClose === 'function') fbClose(); // NYE4 feedback: never carry the modal into a new screen
+  if (NYE_ON) nyeConfettiStop(); // NYE
+  if (NYE_ON) nyeNewYearStop(); // NYE
   applyBar();
   sbBarDone = false; // v0.22g
   const msgEl = document.getElementById('msg');
@@ -5854,7 +5905,7 @@ function nbLayEnd(lh) {
   return { btn: [80, 279, b0, b1], panel: [22, 338, p0, p1] };
 }
 // bo6us's pitch (Nov 9), lightly tightened, leads the how-to panel; the short control hints follow
-const NB_PITCH = ["LIKE PAC-MAN, BUT", "YOU'RE A GUY AT THE BAR.", 'FLIRT WITH THE GIRLS.', 'GRAB THE DRINKS.', 'AVOID THE BOUNCER.'];
+const NB_PITCH = ["YOU'RE A GUY AT THE BAR.", 'FLIRT WITH THE GIRLS.', 'GRAB THE DRINKS.', 'AVOID THE BOUNCER.'];
 const NB_RULES = [ // how-to rows: icon + text (<= 21 chars at sp2)
   ['arrows', 'MOVE WITH THE PAD'], ['heart', 'GET CLOSE, TAP FLIRT'], ['star', 'BEAT THE ARROW QTE'],
   ['mug', 'DRINKS = BUZZ'], ['skull', "3 TAGS AND YOU'RE OUT"], ['clock', 'ALL 4 + 75% DRINKS']];
@@ -5886,11 +5937,12 @@ function nbDrawStart() {
   nbTitle(o, 'DRUNK', 18, 6, 4); nbTitle(o, 'CREEPER', 70, 5, 4);
   const tag = '4 GIRLS. 1 BOUNCER. ' + ROUND_SEC + ' SECONDS.';
   nbText(o, tag, 181, 115, 2, 0, '#000000', 'c'); nbText(o, tag, 180, 114, 2, 0, NB.gold, 'c');
+  if (NYE_ON) nyeTitleBanner(o, L); // NYE
   if (nbStartStage) {
     o.x.fillStyle = `rgba(0,0,0,${(0.2 * ease).toFixed(3)})`; o.x.fillRect(0, 0, o.cv.width, o.cv.height);
     o.dy = (1 - ease) * (o.lh - py0 + 12);
     nbPanel(o, px0, px1, py0, py1, 0.80, 'HOW TO PLAY');
-    NB_PITCH.forEach((t, i) => nbText(o, t, 180, py0 + 16 + i * 16, 2, 1, i < 2 ? NB.goldl : NB.cream, 'c'));
+    NB_PITCH.forEach((t, i) => nbText(o, t, 180, py0 + 16 + i * 16, 2, 1, i < 1 ? NB.goldl : NB.cream, 'c'));
     const ry = py0 + 16 + NB_PITCH.length * 16 + 4;
     for (let x = px0 + 14; x <= px1 - 16; x += 4) nbR(o, x, ry - 2, 2, 2, NB.goldd);
     NB_RULES.forEach(([ic, t], i) => { const y = ry + 6 + i * 22; nbIcon(o, ic, 40, y + 1, 2, NB.gold); nbText(o, t, 62, y, 2, t.length <= 21 ? 2 : 1, NB.cream); });
@@ -5961,7 +6013,7 @@ function nbDrawEnd() {
   nbRow(o, x0, x1, y0 + 159, 'GIRLS CAUGHT', String(v.rg), NB.cyan);
   nbRow(o, x0, x1, y0 + 180, 'DRINKS', String(v.rd), NB.cyan);
   nbText(o, E.next, 180, y0 + 203, 2, 2, NB.cream, 'c');
-  if (done) nbButton(o, ...L.btn, E.win ? 'NEXT BAR >' : 'RETRY', E.win ? 'KEEP PARTYING' : 'SAME BAR');
+  if (done) nbButton(o, ...L.btn, E.win ? 'NEXT BAR >' : 'RETRY', E.win ? 'KEEP PARTYING' : 'NEW RUN');
   nbPlaceBtn(mb, o, ...L.btn);
   o.dy = 0;
 }
@@ -6145,11 +6197,13 @@ function sbFrame() {
   const o = nbSurface('nb-sb'); if (!o) return;
   const L = scr === 'start' ? nbLayStart(o.lh) : nbLayEnd(o.lh), btnTop = L.btn[2], ready = scr === 'start' || sbEndReady();
   const ini = sbMode === 'ini' && scr === 'end' && ready, board = sbMode === 'board', top = ready && !board && !(sbMode === 'ini' && scr === 'end');
-  const key = [o.cv.width, o.cv.height, scr, sbMode, ini, top, sbHi, sbSel, sbLet.join(''), JSON.stringify(sbShown()), sbRemote ? 1 : 0, sbNote].join('|');
+  const key = [o.cv.width, o.cv.height, scr, sbMode, ini, top, sbHi, sbSel, sbLet.join(''), JSON.stringify(sbShown()), sbRemote ? 1 : 0, sbNote, fbBtnVisible() ? 1 : 0].join('|');
   if (key === sbKey) return; sbKey = key;
   o.x.clearRect(0, 0, o.cv.width, o.cv.height);
   sbHits = [];
   if (top || board) sbBtn(o, 'top', 32, 72, btnTop, L.btn[3], board ? 'BACK' : 'TOP', board ? null : '10');
+  const fbR = scr === 'end' ? fbFrame(o, L) : (document.getElementById('fb-open').style.display = 'none', null); // NYE4 feedback
+  if (fbR) fbDrawBtn(o, fbR);
   if (board) sbDrawBoard(o, 16, btnTop - 14);
   if (ini) sbDrawIni(o, nbLayEnd(o.lh).panel[2] - 6);
   const tb = document.getElementById('sb-top'), box = document.getElementById('sb-hits'), t = sbHits.find(h => h.id === 'top');
@@ -6181,6 +6235,7 @@ function sbTap(id) {
   // v0.22j: full keyboard initials entry. Up/Down cycle the letter, Left/Right pick the slot, A-Z types the letter and moves on,
   // Backspace steps back, Space/Enter confirm (same as OK). Works on the phone keyboard too; touch entry unchanged.
   window.addEventListener('keydown', e => {
+    if (fbIsOpen) return; // NYE4 feedback modal open: typing stays in the feedback fields
     if (!kbIniActive() || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
     if (k === 'ArrowUp' || k === 'ArrowDown') { sbSpin(sbSel, k === 'ArrowUp' ? 1 : -1); }
@@ -6193,6 +6248,267 @@ function sbTap(id) {
     e.preventDefault(); e.stopPropagation();
   }, true);
 })();
+// ---- v0.22k NYE4: end-of-run FEEDBACK (permanent; not part of the removable NYE 2027 blocks) ----
+// A lost run (THROWN OUT / TIME UP) shows a FEEDBACK button on the right of RETRY, mirroring TOP 10 on the left.
+// It opens an in-game modal that POSTs to REMOTE_SB_URL + '/api/feedback'. Nothing leaves the device until SEND.
+const FB_BUILD = 'v0.22k-rc NYE5';
+const FB_TIMEOUT_MS = 8000, FB_THANKS_MS = 1100;
+let fbIsOpen = false, fbSending = false, fbSent = false, fbThanksT = 0, fbReturnFocus = null;
+function fbBtnVisible() { return sbScreen() === 'end' && !!nbEnd && !nbEnd.win && sbEndReady(); }
+function fbRect(L) { const b = L.btn; return [288, 328, b[2], b[3]]; } // mirrors TOP 10 [32, 72]
+function fbFrame(o, L) { // called from sbFrame(); returns the hit rect or null
+  const btn = document.getElementById('fb-open');
+  const show = fbBtnVisible();
+  if (btn) { btn.style.display = show ? '' : 'none'; if (show) nbPlaceBtn(btn, o, ...fbRect(L)); }
+  return show ? fbRect(L) : null;
+}
+function fbDrawBtn(o, r) { // same gold bevel as the TOP 10 button, label split FEED / BACK
+  const [x0, x1, y0, y1] = r;
+  sbBtn(o, 'fb', x0, x1, y0, y1, '');
+  sbHits.pop(); // painted only; the real hit target is #fb-open
+  const cx = (x0 + x1) / 2 + 0.5;
+  nbText(o, 'FEED', cx, y0 + 14, 2, 0, NB.btn, 'c');
+  nbText(o, 'BACK', cx, y0 + 34, 2, 0, NB.btn, 'c');
+}
+function fbStatus(t, cls) { const s = document.getElementById('fb-status'); s.textContent = t || ''; s.className = cls || ''; }
+function fbDevice() {
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (_) {}
+  const touch = coarse || ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  return (touch || window.innerWidth <= 768) ? 'phone' : 'desktop';
+}
+function fbOpen() {
+  if (fbIsOpen || !fbBtnVisible()) return;
+  const m = document.getElementById('fb-modal');
+  fbIsOpen = true; fbSent = false; clearTimeout(fbThanksT);
+  fbReturnFocus = document.activeElement;
+  m.classList.add('open'); m.classList.remove('sent'); m.setAttribute('aria-hidden', 'false');
+  const send = document.getElementById('fb-send'); send.disabled = false; send.textContent = 'SEND';
+  fbStatus('');
+  keys = {};
+  const ta = document.getElementById('fb-text');
+  try { ta.focus({ preventScroll: true }); } catch (_) { ta.focus(); }
+}
+function fbClose() {
+  if (!fbIsOpen) return;
+  clearTimeout(fbThanksT);
+  const m = document.getElementById('fb-modal');
+  const a = document.activeElement; if (a && m.contains(a) && a.blur) a.blur();
+  fbIsOpen = false; fbSent = false;
+  m.classList.remove('open', 'sent'); m.setAttribute('aria-hidden', 'true');
+  keys = {}; sbKey = '';
+}
+async function fbSend() {
+  if (!fbIsOpen || fbSending || fbSent) return;
+  const ta = document.getElementById('fb-text'), ci = document.getElementById('fb-contact'), send = document.getElementById('fb-send');
+  const message = ta.value.trim();
+  if (!message) { fbStatus('WRITE A NOTE FIRST', 'err'); try { ta.focus({ preventScroll: true }); } catch (_) { ta.focus(); } return; }
+  const contact = ci.value.trim();
+  const payload = { message, contact, build: FB_BUILD, level: level + 1, score: Math.max(0, Math.round(sbRun)),
+    device: fbDevice(), viewport: window.innerWidth + 'x' + window.innerHeight };
+  fbSending = true; send.disabled = true; send.textContent = 'SENDING...'; fbStatus('');
+  let ok = false;
+  const base = sbBase();
+  if (base && typeof fetch === 'function') {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = setTimeout(() => { try { ac && ac.abort(); } catch (_) {} }, FB_TIMEOUT_MS);
+    try {
+      const res = await fetch(base + '/api/feedback', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ac ? ac.signal : undefined });
+      let data = null; try { data = await res.json(); } catch (_) {}
+      ok = !!(res.ok && data && data.ok);
+    } catch (_) { ok = false; } finally { clearTimeout(tm); }
+  }
+  fbSending = false;
+  if (!fbIsOpen) { send.disabled = false; send.textContent = 'SEND'; return; }
+  if (ok) {
+    fbSent = true; send.textContent = 'SEND';
+    ta.value = ''; ci.value = '';
+    fbStatus('THANKS! SENT.', 'ok');
+    document.getElementById('fb-modal').classList.add('sent');
+    fbThanksT = setTimeout(fbClose, FB_THANKS_MS);
+  } else {
+    send.disabled = false; send.textContent = 'SEND';
+    fbStatus("COULDN'T SEND \u2014 TRY AGAIN", 'err'); // typed text stays intact
+  }
+}
+(function bindFeedback() {
+  const open = document.getElementById('fb-open'), m = document.getElementById('fb-modal');
+  let last = 0;
+  const go = e => { e.preventDefault(); e.stopPropagation(); const now = performance.now(); if (e.type === 'pointerdown') last = now; else if (now - last < 700) return; fbOpen(); };
+  ['pointerdown', 'click'].forEach(ev => open.addEventListener(ev, go, { passive: false }));
+  document.getElementById('fb-send').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fbSend(); });
+  document.getElementById('fb-cancel').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fbClose(); });
+  // taps inside the modal never reach the end screen underneath; a tap on the THANKS card closes it early
+  ['pointerdown', 'click'].forEach(ev => m.addEventListener(ev, e => {
+    e.stopPropagation();
+    if (fbSent && !(e.target.closest && e.target.closest('textarea, input'))) { if (ev === 'click') fbClose(); }
+  }));
+  // Keyboard isolation while the modal is open: runs first (capture, registered before the game handlers matter because
+  // stopImmediatePropagation blocks every later listener). Escape closes; Ctrl/Cmd shortcuts pass; everything else stays
+  // inside the field (Enter = newline in the textarea, Space types a space) and never reaches Retry / initials / FLIRT.
+  window.addEventListener('keydown', e => {
+    if (!fbIsOpen) return;
+    if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopImmediatePropagation(); if (!fbSending) fbClose(); return; }
+    if (e.ctrlKey || e.metaKey) { e.stopImmediatePropagation(); return; }
+    const t = e.target, inField = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT');
+    if (inField && m.contains(t)) {
+      if (e.key === 'Enter' && t.tagName === 'INPUT') e.preventDefault(); // no implicit submit from the contact field
+      e.stopImmediatePropagation(); return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ' || e.code === 'Space') && t && t.tagName === 'BUTTON' && m.contains(t)) { e.stopImmediatePropagation(); return; } // activates SEND / CANCEL
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('keyup', e => { if (fbIsOpen) e.stopImmediatePropagation(); }, true);
+  window.addEventListener('keypress', e => { if (fbIsOpen) e.stopImmediatePropagation(); }, true);
+})();
+
+/* === NYE 2027 START === */
+// NYE title banner: small gold-framed plate in the pixel font, sitting in the dark floor gap between the title art and START.
+function nyeTitleBanner(o, L) {
+  const txt = 'HAPPY NEW YEAR 2027', s = 2, sp = 2, tw = nbTextW(txt, s, sp);
+  const y1 = L.btn[2] - 22, y0 = y1 - 27, x0 = Math.round(180 - tw / 2 - 22), x1 = Math.round(180 + tw / 2 + 22);
+  nbPanel(o, x0, x1, y0, y1, 0.88);
+  // tiny pixel sparkles at both ends
+  [x0 + 11, x1 - 11].forEach(cx => {
+    nbR(o, cx - 1, y0 + 8, 3, 11, NB.gold); nbR(o, cx - 5, y0 + 12, 11, 3, NB.gold);
+    nbR(o, cx - 1, y0 + 12, 3, 3, NB.goldl);
+  });
+  const ty = y0 + 7;
+  nbText(o, txt, 181, ty + 1, s, sp, NB.ext2, 'c');
+  nbText(o, txt, 180, ty, s, sp, null, 'c', r => r < 2 ? NB.goldl : r < 5 ? NB.gold : NB.goldd);
+}
+// NYE3: the LCBangers face is a subset (space, 0-9, C D E N O S only), so other letters fell back to Impact and
+// words ran together. Labels now use the game's retro pixel font (NB_FONT, 5x7), the same one the NYE title banner uses.
+function nyePixW(str, s, sp) { return str.length * (5 * s + sp) - sp; }
+function nyePixText(g, str, cx, cy, s, sp, fill, outline, ow) {
+  str = String(str).toUpperCase();
+  const x0 = Math.round(cx - nyePixW(str, s, sp) / 2), y0 = Math.round(cy - 3.5 * s);
+  const draw = (dx, dy, col) => {
+    g.fillStyle = col;
+    for (let i = 0; i < str.length; i++) {
+      const gl = NB_FONT[str[i]] || NB_FONT[' '], gx = x0 + dx + i * (5 * s + sp);
+      for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (gl[r].charCodeAt(q) === 49) g.fillRect(gx + q * s, y0 + dy + r * s, s, s);
+    }
+  };
+  if (outline) for (let dx = -ow; dx <= ow; dx++) for (let dy = -ow; dy <= ow; dy++) if (dx || dy) draw(dx, dy, outline);
+  if (typeof fill === 'function') { for (let r = 0; r < 7; r++) { g.fillStyle = fill(r); for (let i = 0; i < str.length; i++) { const gl = NB_FONT[str[i]] || NB_FONT[' '], gx = x0 + i * (5 * s + sp); for (let q = 0; q < 5; q++) if (gl[r].charCodeAt(q) === 49) g.fillRect(gx + q * s, y0 + r * s, s, s); } } }
+  else draw(0, 0, fill);
+}
+// NYE2 Last Call: midnight flavor. While the LAST CALL sign hangs (35 s), only the "COUNTDOWN TO MIDNIGHT" plate under it.
+// In the round's final 10 s of the real clock, a big digit = Math.ceil(timeLeft) (same as the HUD clock), hidden during a QTE.
+// Purely visual; no timing or gameplay change.
+let nyeCdN = 0, nyeCdAt = 0;
+function nyeLastCall() {
+  if (!running || qte || LAST_CALL_STYLE !== 'sign') return;
+  const cx = canvas.width / 2;
+  if (lastCall.on && lastCall.popT < LC_SIGN_GLOW && timeLeft > 10) { // plate only while the full sign hangs (before it shrinks to the tag)
+    const t = lastCall.popT, top = 26 + 19 + 8;
+    const label = 'COUNTDOWN TO MIDNIGHT';
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t / 0.35);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const ps = 2, psp = 2; // NYE3 pixel font, scale 2 (21 chars = 250 px, fits 360 wide)
+    const lw = nyePixW(label, ps, psp), bw = Math.max(150, lw + 28), bh = 24;
+    roundRectPath(cx - bw / 2, top, bw, bh, 6);
+    ctx.fillStyle = 'rgba(20,6,40,0.92)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#f2b21c'; ctx.stroke();
+    const psmooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    nyePixText(ctx, label, cx, top + bh / 2, ps, psp, '#fff0a0', '#2a0610', 1);
+    ctx.imageSmoothingEnabled = psmooth;
+    ctx.restore();
+  }
+  if (!(timeLeft > 0 && timeLeft <= 10)) { nyeCdN = 0; return; }
+  const n = Math.min(10, Math.ceil(timeLeft));
+  const now = performance.now();
+  if (n !== nyeCdN) { nyeCdN = n; nyeCdAt = now; }
+  // countdown number, pops on each change (same style as NYE1: 30px LCBangers, thick 5px dark outline, pink at 3 or less)
+  const age = (now - nyeCdAt) / 1000, pop = 1 + 0.35 * Math.max(0, 1 - (age / 0.2) * 3);
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.translate(cx, 92); ctx.scale(pop, pop);
+  ctx.font = '30px LCBangers, Impact, "Arial Black", sans-serif';
+  ctx.lineWidth = 5; ctx.strokeStyle = '#2a0610'; ctx.strokeText(String(n), 0, 0);
+  ctx.fillStyle = n <= 3 ? '#ff4fd8' : '#ffc72c'; ctx.fillText(String(n), 0, 0);
+  ctx.restore();
+}
+// NYE2 midnight payoff: big "HAPPY NEW YEAR!" over the start of the end screen for ~1.5 s when the round ends by time-up,
+// or on a win with 10 s or less left. pointer-events:none, so the end-screen buttons stay clickable.
+let nyeNy = null;
+function nyeNewYearStop() {
+  if (!nyeNy) return;
+  cancelAnimationFrame(nyeNy.raf); if (nyeNy.cv.parentNode) nyeNy.cv.parentNode.removeChild(nyeNy.cv); nyeNy = null;
+}
+function nyeNewYearOnEnd(win, reason) {
+  if (win ? !(timeLeft <= 10) : reason === 'thrown') return;
+  nyeNewYearStop();
+  const host = document.getElementById('msg'); if (!host) return;
+  const cv = document.createElement('canvas'); cv.id = 'nye-newyear'; cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5;background:transparent;border:0;';
+  host.appendChild(cv);
+  nyeNy = { cv, raf: 0, t0: performance.now() };
+  const step = now => {
+    if (!nyeNy || nyeNy.cv !== cv) return;
+    const t = (now - nyeNy.t0) / 1000;
+    if (t >= 1.5 || host.style.display === 'none') { nyeNewYearStop(); return; }
+    const W = host.clientWidth, H = host.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const pop = t < 0.15 ? 0.5 + (t / 0.15) * 0.62 : t < 0.28 ? 1.12 - ((t - 0.15) / 0.13) * 0.12 : 1;
+    g.globalAlpha = t > 1.2 ? Math.max(0, (1.5 - t) / 0.3) : 1;
+    g.translate(W / 2, H * 0.30); g.scale(pop, pop);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = 'HAPPY NEW YEAR!';
+    // NYE3 pixel font: largest whole scale whose text plus outline fits in 90% of the width (scale 4 at 360 px)
+    let hs = 1, hsp = 1, how = 1;
+    for (let k = 12; k >= 1; k--) {
+      const sp = Math.max(1, Math.round(k * 0.5)), ow = Math.max(1, Math.round(k * 0.5));
+      if (nyePixW(txt, k, sp) + 2 * ow <= W * 0.9) { hs = k; hsp = sp; how = ow; break; }
+    }
+    g.imageSmoothingEnabled = false;
+    nyePixText(g, txt, 0, 0, hs, hsp, r => r < 2 ? '#fff0a0' : r < 5 ? '#ffc72c' : '#e89a14', '#2a0610', how);
+    nyeNy.raf = requestAnimationFrame(step);
+  };
+  nyeNy.raf = requestAnimationFrame(step);
+}
+// NYE victory confetti: <= 120 particles on a pointer-events:none canvas over #msg, gone after 2.5 s.
+let nyeCf = null;
+function nyeConfettiStop() {
+  if (!nyeCf) return;
+  cancelAnimationFrame(nyeCf.raf); if (nyeCf.cv.parentNode) nyeCf.cv.parentNode.removeChild(nyeCf.cv); nyeCf = null;
+}
+function nyeConfettiStart() {
+  nyeConfettiStop();
+  const host = document.getElementById('msg'); if (!host) return;
+  const cv = document.createElement('canvas'); cv.id = 'nye-confetti'; cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;background:transparent;border:0;';
+  host.appendChild(cv);
+  const cols = ['#ffc72c', '#fff0a0', '#ff4fd8', '#3ff0ff', '#fff8e8', '#ff6040'];
+  const P = [];
+  for (let i = 0; i < 120; i++) {
+    const side = i % 2 === 0 ? -1 : 1; // two cannons from the lower corners
+    P.push({ x: side < 0 ? 0.02 : 0.98, y: 0.92, vx: -side * (0.25 + Math.random() * 0.45), vy: -(0.9 + Math.random() * 0.7),
+      w: 4 + Math.random() * 4, h: 6 + Math.random() * 5, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 12, c: cols[i % cols.length], d: Math.random() * 0.25 });
+  }
+  nyeCf = { cv, raf: 0, t0: performance.now(), last: performance.now(), P };
+  const step = now => {
+    if (!nyeCf || nyeCf.cv !== cv) return;
+    const t = (now - nyeCf.t0) / 1000;
+    if (t >= 2.5 || host.style.display === 'none') { nyeConfettiStop(); return; }
+    const dt = Math.min(0.05, (now - nyeCf.last) / 1000); nyeCf.last = now;
+    const W = host.clientWidth, H = host.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.globalAlpha = t > 2.0 ? Math.max(0, (2.5 - t) / 0.5) : 1;
+    for (const p of P) {
+      if (t < p.d) continue;
+      p.vy += 1.6 * dt; p.vx *= (1 - 0.6 * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+      g.save(); g.translate(p.x * W, p.y * H); g.rotate(p.a); g.scale(1, Math.cos(p.a * 1.7)); // flutter
+      g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+    }
+    nyeCf.raf = requestAnimationFrame(step);
+  };
+  nyeCf.raf = requestAnimationFrame(step);
+}
+/* === NYE 2027 END === */
 </script>
 </body>
 </html>
